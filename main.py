@@ -23,7 +23,7 @@ print(df.head())
 # ------------------ Data Preprocessing ------------------
 
 # Check missing values
-print(df.isnull().sum())
+# print(df.isnull().sum())
 
 # Label Encoding
 le = LabelEncoder()
