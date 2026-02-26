@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>COVID Checker</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Exo+2:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #04060f;
+      --card: rgba(10,18,40,0.85);
+      --accent: #00d4ff;
+      --accent2: #7c3aed;
+      --accent3: #10b981;
+      --text: #e0f2fe;
+      --muted: #4b6180;
+      --border: rgba(0,212,255,0.18);
+    }
+
+    body {
+      font-family: 'Exo 2', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .stars { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+    .star {
+      position: absolute;
+      border-radius: 50%;
+      background: white;
+      animation: twinkle var(--d) ease-in-out infinite alternate;
+    }
+    @keyframes twinkle { from { opacity: 0.1; transform: scale(0.8); } to { opacity: 1; transform: scale(1.2); } }
+
+    .orb { position: fixed; border-radius: 50%; filter: blur(80px); pointer-events: none; z-index: 0; animation: drift var(--d2) ease-in-out infinite alternate; }
+    .orb1 { width: 400px; height: 400px; background: rgba(0,212,255,0.07); top: -100px; left: -100px; --d2: 8s; }
+    .orb2 { width: 350px; height: 350px; background: rgba(124,58,237,0.08); bottom: -80px; right: -80px; --d2: 10s; }
+    @keyframes drift { from { transform: translate(0,0) scale(1); } to { transform: translate(30px,20px) scale(1.1); } }
+
+    .grid {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image: linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+      background-size: 50px 50px;
+      animation: gridShift 20s linear infinite;
+    }
+    @keyframes gridShift { from { background-position: 0 0; } to { background-position: 50px 50px; } }
+
+    .particle { position: fixed; border-radius: 50%; pointer-events: none; z-index: 0; animation: floatUp var(--d3) linear infinite; opacity: 0; }
+    @keyframes floatUp {
+      0%   { transform: translateY(100vh) scale(0); opacity: 0; }
+      10%  { opacity: 0.6; }
+      90%  { opacity: 0.3; }
+      100% { transform: translateY(-20px) scale(1); opacity: 0; }
+    }
+
+    .container { position: relative; z-index: 10; width: 100%; max-width: 540px; animation: slideIn 0.9s cubic-bezier(0.16,1,0.3,1) both; }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(60px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+    .header { text-align: center; margin-bottom: 2rem; }
+
+    .logo-ring { width: 90px; height: 90px; margin: 0 auto 1.2rem; position: relative; }
+    .logo-ring svg { position: absolute; inset: 0; animation: spin 8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .logo-ring .inner {
+      position: absolute; inset: 16px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(0,212,255,0.25), rgba(124,58,237,0.2));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.8rem;
+      animation: glowPulse 2.5s ease-in-out infinite;
+    }
+    @keyframes glowPulse {
+      0%,100% { box-shadow: 0 0 15px rgba(0,212,255,0.4), inset 0 0 15px rgba(0,212,255,0.1); }
+      50%      { box-shadow: 0 0 40px rgba(0,212,255,0.7), inset 0 0 30px rgba(0,212,255,0.2); }
+    }
+
+    h2 {
+      font-family: 'Orbitron', sans-serif; font-weight: 800; font-size: 1.7rem; letter-spacing: 0.06em;
+      background: linear-gradient(90deg, var(--accent), #a78bfa, var(--accent3));
+      background-size: 200%;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      animation: shimmer 4s linear infinite;
+    }
+    @keyframes shimmer { from { background-position: 0%; } to { background-position: 200%; } }
+
+    .subtitle { margin-top: 0.5rem; color: var(--muted); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+
+    .scan-bar {
+      height: 1.5px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      background-size: 200%;
+      margin-top: 1.2rem;
+      animation: scanMove 2s linear infinite;
+      border-radius: 2px;
+    }
+    @keyframes scanMove { from { background-position: -100%; } to { background-position: 200%; } }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 24px; padding: 2rem;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 0 0 1px rgba(0,212,255,0.05), 0 30px 80px rgba(0,0,0,0.6), inset 0 1px 0 rgba(0,212,255,0.1);
+      position: relative; overflow: hidden;
+      transition: transform 0.15s ease;
+    }
+    .card::before, .card::after {
+      content: ''; position: absolute; width: 20px; height: 20px; border-color: var(--accent); border-style: solid; opacity: 0.6;
+    }
+    .card::before { top: 12px; left: 12px; border-width: 2px 0 0 2px; border-radius: 4px 0 0 0; }
+    .card::after  { bottom: 12px; right: 12px; border-width: 0 2px 2px 0; border-radius: 0 0 4px 0; }
+
+    .section-title {
+      font-family: 'Orbitron', sans-serif; font-size: 0.62rem; font-weight: 600;
+      letter-spacing: 0.2em; text-transform: uppercase; color: var(--accent);
+      margin-bottom: 1rem; display: flex; align-items: center; gap: 0.6rem;
+    }
+    .section-title::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--border), transparent); }
+
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .field { margin-bottom: 1.2rem; animation: fieldIn 0.5s ease both; }
+    .field:nth-child(1) { animation-delay: 0.2s; }
+    .field:nth-child(2) { animation-delay: 0.3s; }
+    .field:nth-child(3) { animation-delay: 0.4s; }
+    .field:nth-child(4) { animation-delay: 0.5s; }
+    .field:nth-child(5) { animation-delay: 0.6s; }
+    @keyframes fieldIn { from { opacity: 0; transform: translateX(-15px); } to { opacity: 1; transform: translateX(0); } }
+
+    label { display: block; font-size: 0.7rem; font-weight: 500; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); margin-bottom: 0.5rem; transition: color 0.2s; }
+    .field:focus-within label { color: var(--accent); }
+
+    .input-wrap { position: relative; }
+    .input-icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); font-size: 0.95rem; pointer-events: none; transition: filter 0.2s; z-index: 1; }
+    .field:focus-within .input-icon { filter: none; }
+
+    input[type="number"], select {
+      width: 100%; background: rgba(4,6,15,0.7); border: 1.5px solid rgba(0,212,255,0.15);
+      border-radius: 12px; color: var(--text); font-family: 'Exo 2', sans-serif;
+      font-size: 0.92rem; padding: 0.72rem 1rem 0.72rem 2.5rem; outline: none;
+      transition: border-color 0.3s, box-shadow 0.3s, background 0.3s;
+      appearance: none; -webkit-appearance: none;
+    }
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 5 5-5z' fill='%234b6180'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 12px center; padding-right: 2.2rem; cursor: pointer;
+    }
+    select option { background: #0a1228; }
+    input[type="number"]:focus, select:focus {
+      border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,212,255,0.12), 0 0 20px rgba(0,212,255,0.1);
+      background: rgba(0,212,255,0.04);
+    }
+
+    .input-line { height: 1.5px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transform: scaleX(0); transform-origin: left; border-radius: 1px; transition: transform 0.3s ease; margin-top: 2px; }
+    .field:focus-within .input-line { transform: scaleX(1); }
+
+    .divider { height: 1px; background: linear-gradient(90deg, transparent, var(--border), transparent); margin: 1.2rem 0; }
+
+    button[type="submit"] {
+      width: 100%; padding: 1rem;
+      background: linear-gradient(135deg, #0ea5e9, #7c3aed);
+      border: none; border-radius: 14px; color: #fff;
+      font-family: 'Orbitron', sans-serif; font-size: 0.9rem; font-weight: 600; letter-spacing: 0.1em;
+      cursor: pointer; position: relative; overflow: hidden;
+      transition: transform 0.2s, box-shadow 0.3s;
+      box-shadow: 0 4px 25px rgba(14,165,233,0.35);
+      margin-top: 0.5rem;
+    }
+    button[type="submit"]::before {
+      content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+      transition: left 0.5s;
+    }
+    button[type="submit"]:hover::before { left: 100%; }
+    button[type="submit"]:hover { transform: translateY(-3px); box-shadow: 0 10px 40px rgba(14,165,233,0.5), 0 0 60px rgba(124,58,237,0.2); }
+    button[type="submit"]:active { transform: translateY(-1px); }
+
+    .ripple { position: absolute; border-radius: 50%; background: rgba(255,255,255,0.3); transform: scale(0); animation: rippleAnim 0.6s ease-out; pointer-events: none; }
+    @keyframes rippleAnim { to { transform: scale(4); opacity: 0; } }
+
+    .btn-inner { display: flex; align-items: center; justify-content: center; gap: 0.6rem; position: relative; z-index: 1; }
+    .btn-arrow { display: inline-block; animation: arrowBounce 1.5s ease-in-out infinite; }
+    @keyframes arrowBounce { 0%,100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
+
+    .progress-bar { height: 2px; background: rgba(0,212,255,0.1); border-radius: 2px; margin-top: 1.2rem; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); width: 0%; border-radius: 2px; transition: width 0.4s ease; }
+
+    .status { display: flex; align-items: center; gap: 0.5rem; font-size: 0.72rem; color: var(--muted); letter-spacing: 0.06em; margin-top: 1rem; justify-content: center; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent3); animation: statusPulse 2s ease-in-out infinite; }
+    @keyframes statusPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(16,185,129,0.6); } 50% { box-shadow: 0 0 0 4px rgba(16,185,129,0); } }
+
+    .footer { text-align: center; margin-top: 1.2rem; font-size: 0.75rem; color: var(--muted); animation: fadeInEl 1s ease 1s both; }
+    @keyframes fadeInEl { from { opacity: 0; } to { opacity: 1; } }
+    .footer span { color: #f43f5e; }
+  </style>
+</head>
+<body>
+
+  <div class="stars" id="stars"></div>
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="grid"></div>
+  <div id="particles"></div>
+
+  <div class="container">
+    <div class="header">
+      <div class="logo-ring">
+        <svg viewBox="0 0 90 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="45" cy="45" r="40" stroke="url(#ringGrad)" stroke-width="1.5" stroke-dasharray="6 4" opacity="0.7"/>
+          <circle cx="45" cy="45" r="32" stroke="rgba(124,58,237,0.4)" stroke-width="1" stroke-dasharray="3 6"/>
+          <defs>
+            <linearGradient id="ringGrad" x1="0" y1="0" x2="90" y2="90">
+              <stop offset="0%" stop-color="#00d4ff"/>
+              <stop offset="100%" stop-color="#7c3aed"/>
+            </linearGradient>
+          </defs>
+        </svg>
+        <div class="inner">🦠</div>
+      </div>
+      <h2>COVID-19 Prediction</h2>
+      <p class="subtitle">AI-Powered Risk Assessment</p>
+      <div class="scan-bar"></div>
+    </div>
+
+    <div class="card" id="card">
+      <form action="/predict" method="POST" id="covidForm">
+
+        <div class="section-title">Personal Info</div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="age">Age</label>
+            <div class="input-wrap">
+              <span class="input-icon">🎂</span>
+              <input type="number" id="age" name="age" placeholder="e.g. 34" min="0" max="120" required>
+            </div>
+            <div class="input-line"></div>
+          </div>
+          <div class="field">
+            <label for="gender">Gender</label>
+            <div class="input-wrap">
+              <span class="input-icon">👤</span>
+              <select id="gender" name="gender">
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+              </select>
+            </div>
+            <div class="input-line"></div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="section-title">Symptoms</div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="fever">Fever (°C)</label>
+            <div class="input-wrap">
+              <span class="input-icon">🌡️</span>
+              <input type="number" id="fever" name="fever" step="0.1" placeholder="e.g. 38.5" required>
+            </div>
+            <div class="input-line"></div>
+          </div>
+          <div class="field">
+            <label for="cough">Cough</label>
+            <div class="input-wrap">
+              <span class="input-icon">😷</span>
+              <select id="cough" name="cough">
+                <option value="Mild">Mild</option>
+                <option value="Strong">Strong</option>
+              </select>
+            </div>
+            <div class="input-line"></div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="section-title">Location</div>
+
+        <div class="field">
+          <label for="city">City</label>
+          <div class="input-wrap">
+            <span class="input-icon">📍</span>
+            <select id="city" name="city">
+              <option value="Delhi">Delhi</option>
+              <option value="Mumbai">Mumbai</option>
+              <option value="Bangalore">Bangalore</option>
+              <option value="Kolkata">Kolkata</option>
+            </select>
+          </div>
+          <div class="input-line"></div>
+        </div>
+
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+
+        <button type="submit" id="submitBtn">
+          <div class="btn-inner">
+            <span>Analyze Risk</span>
+            <span class="btn-arrow">→</span>
+          </div>
+        </button>
+
+        <div class="status">
+          <div class="status-dot"></div>
+          <span>System Online · Model Ready</span>
+        </div>
+
+      </form>
+    </div>
+
+    <div class="footer"><span>⚠</span> For informational purposes only. Not a substitute for medical advice.</div>
+  </div>
+
+  <script>
+    // Stars
+    const starsEl = document.getElementById('stars');
+    for (let i = 0; i < 80; i++) {
+      const s = document.createElement('div');
+      s.className = 'star';
+      const size = Math.random() * 2 + 0.5;
+      s.style.cssText = `width:${size}px;height:${size}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--d:${(Math.random()*3+1).toFixed(1)}s;animation-delay:${(Math.random()*3).toFixed(1)}s;opacity:${(Math.random()*0.5+0.1).toFixed(2)};`;
+      starsEl.appendChild(s);
+    }
+
+    // Particles
+    const pWrap = document.getElementById('particles');
+    for (let i = 0; i < 12; i++) {
+      const p = document.createElement('div');
+      p.className = 'particle';
+      const colors = ['#00d4ff','#7c3aed','#10b981'];
+      const size = Math.random() > 0.5 ? 3 : 5;
+      p.style.cssText = `left:${Math.random()*100}%;width:${size}px;height:${size}px;background:${colors[Math.floor(Math.random()*colors.length)]};--d3:${(Math.random()*8+5).toFixed(1)}s;animation-delay:${(Math.random()*8).toFixed(1)}s;`;
+      pWrap.appendChild(p);
+    }
+
+    // Progress bar
+    const fields = ['age','gender','fever','cough','city'];
+    const progressFill = document.getElementById('progressFill');
+    function updateProgress() {
+      const form = document.getElementById('covidForm');
+      let filled = 0;
+      fields.forEach(name => { const el = form[name]; if (el && el.value !== '') filled++; });
+      progressFill.style.width = `${(filled/fields.length)*100}%`;
+    }
+    document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', updateProgress));
+    updateProgress();
+
+    // Ripple
+    document.getElementById('submitBtn').addEventListener('click', function(e) {
+      const rect = this.getBoundingClientRect();
+      const r = document.createElement('span');
+      r.className = 'ripple';
+      const size = Math.max(rect.width, rect.height);
+      r.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX-rect.left-size/2}px;top:${e.clientY-rect.top-size/2}px`;
+      this.appendChild(r);
+      setTimeout(() => r.remove(), 700);
+    });
+
+    // Card tilt
+    const card = document.getElementById('card');
+    card.addEventListener('mousemove', e => {
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width  - 0.5;
+      const y = (e.clientY - r.top)  / r.height - 0.5;
+      card.style.transform = `perspective(800px) rotateY(${x*6}deg) rotateX(${-y*6}deg)`;
+    });
+    card.addEventListener('mouseleave', () => { card.style.transform = 'perspective(800px) rotateY(0) rotateX(0)'; });
+  </script>
+</body>
+</html>
